@@ -4,9 +4,10 @@
   data-name="{{name}}"
   data-created="{{created}}"
   data-tags="{{json tags}}"
+  data-card-images="{{json images}}"
 >
-  <a class="product-card-link" href="/produkt/{{id}}/"
-    ><div class="product-image">
+  <div class="product-image" data-card-surface>
+    <a class="product-card-link" href="/produkt/{{id}}/" data-card-link>
       <img
         src="/produkt/{{images.0.small}}"
         srcset="/produkt/{{images.0.small}} 400w, /produkt/{{images.0.large}} 1024w"
@@ -17,10 +18,18 @@
         loading="{{#if eagerImage}}eager{{else}}lazy{{/if}}"
         decoding="async"
       />
+    </a>
+    <div class="product-card-controls" data-card-controls hidden>
+      <button type="button" data-card-previous aria-label="Vorheriges Bild: {{name}}">
+        {{icon 'chevron'}}
+      </button>
+      <button type="button" data-card-next aria-label="Nächstes Bild: {{name}}">
+        {{icon 'chevron'}}
+      </button>
     </div>
-    <div class="product-card-caption">
-      <h3>{{name}}</h3>
-      {{icon 'arrow'}}
-    </div></a
-  >
+  </div>
+  <a class="product-card-link product-card-caption" href="/produkt/{{id}}/" data-card-link>
+    <h3>{{name}}</h3>
+    {{icon 'arrow'}}
+  </a>
 </article>

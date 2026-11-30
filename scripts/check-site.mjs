@@ -68,10 +68,12 @@ for (const page of pages) {
   assert(!/type="search"|role="search"/.test(html), `Search must be absent: ${page}`);
   for (const card of html.matchAll(/<article\b[^>]*data-product\b[\s\S]*?<\/article>/g)) {
     assert(
-      !/class="(?:tags|tag|product-excerpt)|<p[ >]|<button[ >]/.test(card[0]),
+      !/class="(?:tags|tag|product-excerpt)|<p[ >]/.test(card[0]),
       `Extra product card information in ${page}`,
     );
-    assert.equal((card[0].match(/<a\b/g) || []).length, 1, `One full-card link required: ${page}`);
+    const cardLinks = [...card[0].matchAll(/<a\b[^>]*href="([^"]+)"/g)];
+    assert.equal(cardLinks.length, 2, `Image and caption links required: ${page}`);
+    assert.equal(cardLinks[0][1], cardLinks[1][1], `Card links must agree: ${page}`);
   }
   for (const match of html.matchAll(/(?:href|src)="(\/[^"#?]*)(?:[^\"]*)?"/g)) {
     assert(

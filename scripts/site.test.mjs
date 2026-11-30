@@ -4,6 +4,7 @@ import {createHash} from 'node:crypto';
 import test from 'node:test';
 import vm from 'node:vm';
 import sizeOf from 'image-size';
+import {JSDOM} from 'jsdom';
 
 test('hero serves compressed responsive images with matching width descriptors', async () => {
   const html = readFileSync(new URL('../dist/bootstrap/index.html', import.meta.url), 'utf8');
@@ -34,6 +35,32 @@ test('hero serves compressed responsive images with matching width descriptors',
 });
 
 const source = readFileSync(new URL('../src/site.js', import.meta.url), 'utf8');
+
+test('catalog image controls update the picture and product link independently', (t) => {
+  const html = readFileSync(new URL('../dist/bootstrap/index.html', import.meta.url), 'utf8');
+  const dom = new JSDOM(html, {url: 'https://holzwerkskunst.de/', runScripts: 'outside-only'});
+  t.after(() => dom.window.close());
+  const {window} = dom;
+  window.requestAnimationFrame = (callback) => callback();
+  const cards = [...window.document.querySelectorAll('[data-card-images]')];
+  const card = cards.find((item) => JSON.parse(item.dataset.cardImages).length > 1);
+  const images = JSON.parse(card.dataset.cardImages);
+  const other = cards.find((item) => item !== card);
+  const otherSrc = other.querySelector('img').getAttribute('src');
+  assert(card.querySelector('[data-card-controls]').hidden);
+  window.eval(source);
+  assert(!card.querySelector('[data-card-controls]').hidden);
+  card.querySelector('[data-card-next]').click();
+  assert.equal(card.querySelector('img').getAttribute('src'), '/produkt/' + images[1].small);
+  assert(card.querySelector('img').srcset.includes(images[1].large));
+  assert.equal(card.querySelector('img').alt, images[1].description || card.dataset.name);
+  for (const link of card.querySelectorAll('[data-card-link]')) {
+    assert.equal(new URL(link.href).hash, '#' + encodeURIComponent(images[1].id));
+  }
+  assert.equal(other.querySelector('img').getAttribute('src'), otherSrc);
+  card.querySelector('[data-card-previous]').click();
+  assert.equal(card.querySelector('img').getAttribute('src'), '/produkt/' + images[0].small);
+});
 
 test('general contact and product inquiries contain the correct email subject and body', () => {
   const products = JSON.parse(

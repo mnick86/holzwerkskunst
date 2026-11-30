@@ -715,10 +715,12 @@ summary::-webkit-details-marker {
   text-decoration: none;
 }
 .product-image {
+  position: relative;
   overflow: hidden;
   background: var(--sand);
 }
 .product-image img {
+  display: block;
   width: 100%;
   aspect-ratio: 4 / 3;
   object-fit: cover;
@@ -727,8 +729,42 @@ summary::-webkit-details-marker {
 .product-card:hover img {
   transform: scale(1.035);
 }
+.product-card-controls:not([hidden]) {
+  position: absolute;
+  inset: 0 6px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.product-card-controls button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #fffefabf;
+  color: var(--text);
+  cursor: pointer;
+  pointer-events: auto;
+}
+.product-card-controls button .icon {
+  width: 15px;
+  height: 15px;
+}
+.product-card-controls [data-card-previous] .icon {
+  transform: rotate(180deg);
+}
+.product-card-controls button:hover,
+.product-card-controls button:focus-visible {
+  background: white;
+}
 .product-card-caption {
   display: flex;
+  flex-direction: row;
+  height: auto;
   align-items: center;
   justify-content: space-between;
   flex: 1;

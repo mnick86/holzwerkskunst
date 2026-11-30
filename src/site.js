@@ -134,6 +134,47 @@ document.querySelectorAll('[data-catalog]').forEach((catalog) => {
   apply(false);
 });
 
+document.querySelectorAll('[data-card-images]').forEach((card) => {
+  const images = JSON.parse(card.dataset.cardImages);
+  const image = card.querySelector('.product-image img');
+  const controls = card.querySelector('[data-card-controls]');
+  const surface = card.querySelector('[data-card-surface]');
+  if (images.length < 2 || !image || !controls || !surface) return;
+  const links = [...card.querySelectorAll('[data-card-link]')];
+  const base = links[0].getAttribute('href');
+  let index = 0;
+  const select = (offset) => {
+    index = (index + offset + images.length) % images.length;
+    const selected = images[index];
+    image.src = '/produkt/' + selected.small;
+    image.srcset = '/produkt/' + selected.small + ' 400w, /produkt/' + selected.large + ' 1024w';
+    image.alt = selected.description || card.dataset.name;
+    links.forEach((link) => (link.href = base + '#' + encodeURIComponent(selected.id)));
+  };
+  controls.querySelector('[data-card-previous]').addEventListener('click', () => select(-1));
+  controls.querySelector('[data-card-next]').addEventListener('click', () => select(1));
+  let start;
+  surface.addEventListener(
+    'touchstart',
+    (event) => {
+      if (event.touches.length === 1) start = [event.touches[0].clientX, event.touches[0].clientY];
+    },
+    {passive: true},
+  );
+  surface.addEventListener(
+    'touchend',
+    (event) => {
+      if (!start || !event.changedTouches.length) return;
+      const dx = event.changedTouches[0].clientX - start[0];
+      const dy = event.changedTouches[0].clientY - start[1];
+      start = null;
+      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) select(dx < 0 ? 1 : -1);
+    },
+    {passive: true},
+  );
+  controls.hidden = false;
+});
+
 document.querySelectorAll('[data-gallery]').forEach((gallery) => {
   const thumbnails = [...gallery.querySelectorAll('[data-thumbnail]')];
   const main = gallery.querySelector('[data-main-image]');
