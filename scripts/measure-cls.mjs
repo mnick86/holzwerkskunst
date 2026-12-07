@@ -384,8 +384,12 @@ try {
     };
     let accessibilityBefore;
     if (delayed) {
-      await until('performance.getEntriesByType("paint").length > 0');
-      await evaluate('window.__cls.snapshot("first-paint")');
+      // A first paint can precede completion of streamed HTML. Compare complete layouts
+      // while the deferred script and images are still held, rather than a partial catalog.
+      await until(
+        'document.readyState !== "loading" && performance.getEntriesByType("paint").length > 0',
+      );
+      await evaluate('window.__cls.snapshot("before-enhancement")');
       if (args.includes('--assert')) {
         accessibilityBefore = await accessibility();
         assert(
@@ -403,7 +407,9 @@ try {
     assert(!data.unsupported, 'Layout Instability API unavailable');
     assert.deepEqual(errors, [], 'Browser errors');
     if (args.includes('--assert') && delayed && !intervention) {
-      const initial = data.snapshots.find((snapshot) => snapshot.name === 'first-paint').geometry;
+      const initial = data.snapshots.find(
+        (snapshot) => snapshot.name === 'before-enhancement',
+      ).geometry;
       const settled = data.snapshots.at(-1).geometry;
       for (const selector of [
         '.hero-visual img',

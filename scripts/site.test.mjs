@@ -207,6 +207,7 @@ test('gallery selection changes responsive sources together and keeps the lightb
   const fullImage = node('fullImage');
   const counter = {};
   const lightbox = {
+    ...node('lightbox'),
     open: false,
     showModal() {
       this.open = true;

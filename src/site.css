@@ -30,6 +30,9 @@ body {
 body:has(dialog[open]) {
   overflow: hidden;
 }
+html:has([data-gallery]) {
+  scrollbar-gutter: stable;
+}
 [hidden],
 .catalog-hidden {
   display: none !important;
@@ -1143,24 +1146,21 @@ dialog::backdrop {
   transform: rotate(180deg);
 }
 .gallery-thumbnails {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
   gap: 10px;
   margin-top: 14px;
   padding: 5px;
-  overflow-x: auto;
-  scrollbar-width: thin;
 }
 .gallery-thumbnails a {
   display: block;
-  flex: 0 0 88px;
+  min-width: 0;
   border: 2px solid transparent;
   border-radius: 5px;
-  opacity: 0.7;
   overflow: hidden;
 }
 .gallery-thumbnails a[aria-current='true'] {
   border-color: var(--sage-dark);
-  opacity: 1;
 }
 .gallery-thumbnails img {
   width: 100%;
@@ -1638,8 +1638,8 @@ dialog::backdrop {
   .product-information .eyebrow {
     font-size: 0.6rem;
   }
-  .gallery-thumbnails a {
-    flex-basis: 74px;
+  .gallery-thumbnails {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .js .gallery-stage:has(.gallery-controls) .gallery-hint {
     bottom: 76px;

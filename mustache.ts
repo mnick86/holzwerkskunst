@@ -135,9 +135,9 @@ Handlebars.registerHelper('inquiryUrl', (product?: Product | Handlebars.HelperOp
   const body = hasProduct
     ? `Hallo Alexandra und Matthias,\n\nich interessiere mich für „${product.name}“.\n${origin}/produkt/${product.id}/\n\nMeine Wünsche (Motiv, Name, Datum, Stückzahl, Wunschtermin):\n\n`
     : 'Hallo Alexandra und Matthias,\n\nmeine Idee (Produkt, Motiv, Name, Datum, Stückzahl, Wunschtermin):\n\n';
-  return `mailto:mnick86@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(
-    body,
-  )}`;
+  return `mailto:info@holzwerkskunst.de?subject=${encodeURIComponent(
+    subject,
+  )}&body=${encodeURIComponent(body)}`;
 });
 const icons: Record<string, string> = {
   arrow: '<path d="M4 12h16m-6-6 6 6-6 6"/>',

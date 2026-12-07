@@ -5,7 +5,11 @@ import {JSDOM} from 'jsdom';
 
 const css = readFileSync(new URL('../src/site.css', import.meta.url), 'utf8');
 const source = readFileSync(new URL('../src/site.js', import.meta.url), 'utf8');
-const pages = ['index.html', 'produkt/holzscheiben/index.html'];
+const pages = [
+  'index.html',
+  'produkt/holzscheiben/index.html',
+  'produkt/brotzeitbrettchen/index.html',
+];
 const controls = '[data-sort-control], [data-gallery-controls], [data-share]';
 
 for (const page of pages) {
@@ -45,6 +49,9 @@ for (const page of pages) {
       assert.equal(computed.visibility, 'hidden', 'Unavailable UI must stay invisible');
     }
     window.matchMedia = () => ({matches: true});
+    window.HTMLDialogElement.prototype.showModal = function () {
+      this.open = true;
+    };
     window.eval(source);
     for (const element of elements) {
       assert(!element.hidden, 'Working enhancements become available after initialization');

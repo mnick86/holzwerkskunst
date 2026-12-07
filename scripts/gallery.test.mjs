@@ -8,7 +8,7 @@ const source = readFileSync(new URL('../src/site.js', import.meta.url), 'utf8');
 const h = Handlebars.create();
 const canonical = 'https://holzwerkskunst.de/produkt/brotzeitbrettchen/';
 const mailto =
-  'mailto:mnick86@gmail.com?subject=' +
+  'mailto:info@holzwerkskunst.de?subject=' +
   encodeURIComponent('Anfrage: Brotzeitbrettchen') +
   '&body=' +
   encodeURIComponent(
@@ -30,23 +30,38 @@ const product = {
     description: `Holzbrett mit Motiv ${id}`,
   })),
 };
-const html =
+const renderProduct = (item) =>
   `<link rel="canonical" href="${canonical}"><header><a href="${mailto}" data-contact>Kontakt</a></header>` +
   h.compile(readFileSync(new URL('../src/product.html.mustache', import.meta.url), 'utf8'))({
-    product,
-    hasGallery: true,
+    product: item,
+    hasGallery: item.images.length > 1,
   }) +
   `<dialog id="contact-dialog"><p data-contact-context></p><a id="contact-email" href="${mailto}">E-Mail</a></dialog><p id="site-status"></p>`;
-function fixture(t, fragment = '') {
-  const dom = new JSDOM(html, {
+function fixture(t, fragment = '', {count = 5, initialize = true, dialogs = true} = {}) {
+  const item = {
+    ...product,
+    images: Array.from({length: count}, (_, i) => {
+      const id = (i + 1) * 10;
+      return {
+        id: String(id),
+        filename: `${id}.jpg`,
+        small: `brotzeitbrettchen/${id}__400_300.webp`,
+        large: `brotzeitbrettchen/${id}__1024_768.webp`,
+        description: `Holzbrett mit Motiv ${id}`,
+      };
+    }),
+  };
+  const dom = new JSDOM(renderProduct(item), {
     url: `https://preview.example/produkt/brotzeitbrettchen/${fragment}`,
     runScripts: 'outside-only',
   });
   t.after(() => dom.window.close());
   const {window} = dom;
-  window.HTMLDialogElement.prototype.showModal = function () {
-    this.open = true;
-  };
+  window.HTMLDialogElement.prototype.showModal = dialogs
+    ? function () {
+        this.open = true;
+      }
+    : undefined;
   window.HTMLDialogElement.prototype.close = function () {
     this.open = false;
     this.dispatchEvent(new window.Event('close'));
@@ -55,7 +70,10 @@ function fixture(t, fragment = '') {
   window.navigator.share = async (value) => shared.push(value);
   const {document} = window;
   window.history.replaceState({preserve: 'existing state'}, '', window.location.href);
-  window.eval(source);
+  if (initialize) {
+    document.documentElement.classList.add('js');
+    window.eval(source);
+  }
   const selected = () => document.querySelector('[data-thumbnail][aria-current="true"]');
   const inquiry = () => new window.URL(document.querySelector('[data-product-inquiry]').href);
   const click = (selector) => document.querySelector(selector).click();
@@ -161,6 +179,7 @@ test('sharing and all product-page emails use the selection without filenames or
   );
   document.querySelector('#contact-dialog').close();
   click('[data-thumbnail][data-image-id="10"]');
+  document.querySelector('[data-lightbox]').close();
   click('[data-share]');
   await Promise.resolve();
   assert(shared.at(-1).url.endsWith('/#10'));
@@ -185,4 +204,63 @@ test('copy-link fallback keeps the selected image when native sharing is unavail
   click('[data-share]');
   await Promise.resolve();
   assert.equal(copied, 'https://holzwerkskunst.de/produkt/brotzeitbrettchen/#20');
+});
+
+const addGalleryStyles = (document) => {
+  const style = document.createElement('style');
+  style.textContent = readFileSync(new URL('../src/site.css', import.meta.url), 'utf8');
+  document.head.append(style);
+};
+
+test('large galleries show every image and open the selected photo in a single lightbox', (t) => {
+  const {document, window, selected, click} = fixture(t, '#240', {count: 25});
+  addGalleryStyles(document);
+  const originals = [...document.querySelectorAll('[data-thumbnail]')];
+  const visible = () =>
+    originals.filter((link) => window.getComputedStyle(link).display !== 'none');
+  assert.equal(originals.length, 25, 'Keep every real image link in the source');
+  assert.equal(visible().length, 25);
+  assert.equal(selected().dataset.imageId, '240', 'Deep links still select the matching image');
+  const historyLength = window.history.length;
+  assert.equal(document.querySelector('[data-gallery]').querySelectorAll('dialog').length, 1);
+  assert.equal(document.querySelector('[data-gallery-overview]'), null);
+  originals[23].click();
+  const lightbox = document.querySelector('[data-lightbox]');
+  assert(lightbox.open);
+  assert.equal(document.querySelectorAll('dialog[open]').length, 1);
+  assert(document.querySelector('[data-lightbox-image]').src.endsWith('/240__1024_768.webp'));
+  assert(document.querySelector('[data-main-image]').srcset.includes('/240__400_300.webp'));
+  assert.equal(document.querySelector('[data-image-count]').textContent.trim(), '24 / 25');
+  click('[data-lightbox] [data-next]');
+  assert.equal(window.location.hash, '#250');
+  assert.equal(originals[24].getAttribute('aria-current'), 'true');
+  lightbox.close();
+  assert.equal(document.querySelectorAll('dialog[open]').length, 0);
+  assert.equal(document.activeElement, originals[24]);
+  assert.equal(visible().length, 25);
+  assert.equal(window.history.length, historyLength);
+});
+
+test('small galleries keep every preview visible without an overview button', (t) => {
+  for (const count of [1, 6]) {
+    const {document, window} = fixture(t, '', {count});
+    addGalleryStyles(document);
+    assert.equal(document.querySelector('[data-gallery-overview-open]'), null);
+    assert.equal(document.querySelector('[data-gallery-overview]'), null);
+    const images = [...document.querySelectorAll('[data-thumbnail]')];
+    assert.equal(images.length, count);
+    assert(images.every((link) => window.getComputedStyle(link).display !== 'none'));
+  }
+});
+
+test('all image links remain accessible without JavaScript or native dialog support', (t) => {
+  for (const options of [{initialize: false}, {dialogs: false}]) {
+    const {document, window} = fixture(t, '', {count: 25, ...options});
+    addGalleryStyles(document);
+    const links = [...document.querySelectorAll('[data-thumbnail]')];
+    assert.equal(links.length, 25);
+    assert(links.every((link) => window.getComputedStyle(link).display !== 'none'));
+    assert(links.every((link) => link.href.endsWith('__1024_768.webp')));
+    assert.equal(document.querySelector('[data-gallery-overview-open]'), null);
+  }
 });

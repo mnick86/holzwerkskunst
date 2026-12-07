@@ -138,7 +138,11 @@ Für ein echtes Foto einfach `src/about-photo.jpg` ergänzen und `npm run mustac
 Sharp erzeugt daraus `/assets/about-photo.webp` mit maximal 1440 Pixel Breite; die Quelle bleibt unverändert.
 Der Generator kopiert das Bild und ersetzt den Platzhalter auf beiden Seiten automatisch.
 
-Produktgalerien unterstützen Vorschaubilder, Pfeiltasten, Wischgesten und eine vergrößerte
+Produktgalerien zeigen alle Bilder direkt in einem mehrzeiligen Raster, auf Mobilgeräten mit
+zwei Bildern pro Zeile. Ein Klick öffnet das gewählte Foto in einer einzelnen vergrößerten Ansicht.
+Beim Schließen kehrt der Fokus zum ausgewählten Vorschaubild zurück. Ohne JavaScript oder native
+Dialoge bleiben alle Bilder über normale Bildlinks erreichbar; eine zusätzliche Bildübersicht entfällt.
+Produktgalerien unterstützen außerdem Pfeiltasten, Wischgesten und eine vergrößerte
 Dialogansicht. Escape schließt Dialoge. Anfragen öffnen zuerst die Kontaktdaten; erst der
 E-Mail-Link öffnet das eigene Mailprogramm. Bei Produktanfragen sind Titel und Produktlink
 vorausgefüllt. Jede Bildauswahl aktualisiert die URL ohne Neuladen, zum Beispiel

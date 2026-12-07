@@ -249,17 +249,35 @@ document.querySelectorAll('[data-gallery]').forEach((gallery) => {
     }
     updateImageLinks(thumbnail, updateUrl);
   };
+  let lightboxTrigger;
+  const openLightbox = (next, trigger) => {
+    lightboxTrigger = trigger;
+    lightbox.showModal();
+    select(next);
+  };
+  lightbox.addEventListener('close', () => {
+    const target = lightboxTrigger === enlarge ? enlarge : thumbnails[index];
+    target.focus({preventScroll: true});
+    if (lightboxTrigger !== enlarge)
+      target.scrollIntoView?.({block: 'nearest', behavior: 'instant'});
+  });
   if (controls) controls.hidden = false;
   thumbnails.forEach((thumbnail, i) => {
     const description = thumbnail.dataset.description;
     thumbnail.setAttribute(
       'aria-label',
-      description ? `Ansicht ${i + 1} anzeigen: ${description}` : `Ansicht ${i + 1} anzeigen`,
+      description ? `Bild ${i + 1} vergrößern: ${description}` : `Bild ${i + 1} vergrößern`,
     );
     thumbnail.addEventListener('click', (event) => {
-      if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+      if (
+        typeof lightbox.showModal !== 'function' ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.shiftKey
+      )
+        return;
       event.preventDefault();
-      select(i);
+      openLightbox(i, thumbnail);
     });
   });
   gallery
@@ -277,8 +295,7 @@ document.querySelectorAll('[data-gallery]').forEach((gallery) => {
     )
       return;
     event.preventDefault();
-    lightbox.showModal();
-    select(index);
+    openLightbox(index, enlarge);
   });
   gallery.addEventListener('keydown', (event) => {
     if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {

@@ -212,6 +212,10 @@ setup and usage documentation in `README.md`.
   selection. Preserve full-resolution lightbox links, keyboard/swipe navigation,
   contact fallback and unchanged product URLs. Keep `sizes` aligned with existing CSS.
 - Product image IDs are original filename stems, emitted with the original filename by `transform`.
+  Product galleries show every image directly in a multirow grid, with two columns on mobile.
+  Image links open a single lightbox and return focus to the selected photo when closed.
+  Keep the full grid and real image links without JavaScript or native dialog support;
+  retain image order, deep links and swipe controls. Do not add a separate overview dialog.
   Keep gallery selection in the URL fragment (`/produkt/<id>/#10`) using replaceState, without
   scrolling/reloading or adding history entries. Restore valid selections on load/hashchange/popstate;
   invalid or missing IDs fall back to the first image. Match only IDs in that product's gallery.

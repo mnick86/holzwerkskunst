@@ -72,7 +72,7 @@ export function structuredData(page: SeoPage) {
       name: SITE_NAME,
       url: absoluteUrl('/'),
       logo: absoluteUrl('/assets/logo.png'),
-      email: 'mnick86@gmail.com',
+      email: 'info@holzwerkskunst.de',
       telephone: '+491716447548',
       sameAs: ['https://www.instagram.com/holzwerkskunst/'],
     },
