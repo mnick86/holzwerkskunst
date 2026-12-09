@@ -1250,13 +1250,27 @@ dialog::backdrop {
 }
 .lightbox > img {
   width: 100%;
-  max-height: calc(100dvh - 180px);
+  max-height: calc(100dvh - 224px);
   object-fit: contain;
 }
 .lightbox-close {
   position: absolute;
   right: 8px;
   top: 6px;
+}
+.lightbox-share {
+  display: flex;
+  justify-content: center;
+  width: fit-content;
+  min-height: 44px;
+  margin-inline: auto;
+}
+.lightbox-share-status {
+  min-height: 1.65em;
+  margin: 0 12px;
+  color: var(--muted);
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
 }
 .lightbox-controls {
   display: flex;

@@ -128,7 +128,7 @@ function observeLayout() {
     '.gallery-thumbnails',
     '.product-information',
     '.product-secondary',
-    '[data-share]',
+    '.product-secondary [data-share]',
     '.brand-logo',
     '.site-footer',
   ];
@@ -421,7 +421,7 @@ try {
         '.gallery-thumbnails',
         '.product-information',
         '.product-secondary',
-        '[data-share]',
+        '.product-secondary [data-share]',
       ]) {
         if (!initial[selector]) continue;
         for (const axis of ['x', 'y', 'width', 'height']) {
@@ -431,7 +431,11 @@ try {
           );
         }
       }
-      for (const selector of ['[data-sort-control]', '[data-gallery-controls]', '[data-share]']) {
+      for (const selector of [
+        '[data-sort-control]',
+        '[data-gallery-controls]',
+        '.product-secondary [data-share]',
+      ]) {
         if (!initial[selector]) continue;
         assert.equal(
           initial[selector].visibility,

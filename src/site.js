@@ -182,6 +182,7 @@ document.querySelectorAll('[data-gallery]').forEach((gallery) => {
   const lightbox = gallery.querySelector('[data-lightbox]');
   const lightboxImage = gallery.querySelector('[data-lightbox-image]');
   const controls = gallery.querySelector('[data-gallery-controls]');
+  const shareStatus = gallery.querySelector('[data-share-status]');
   if (!thumbnails.length || !main || !enlarge || !lightbox || !lightboxImage) return;
   const canonical = document.querySelector('link[rel="canonical"]');
   const inquiry = document.querySelector('[data-product-inquiry]');
@@ -222,6 +223,7 @@ document.querySelectorAll('[data-gallery]').forEach((gallery) => {
   };
   let index = 0;
   const select = (next, updateUrl = true) => {
+    if (shareStatus) shareStatus.textContent = '';
     index = (next + thumbnails.length) % thumbnails.length;
     const thumbnail = thumbnails[index];
     main.src = thumbnail.dataset.large;
@@ -346,6 +348,12 @@ document.querySelectorAll('[data-gallery]').forEach((gallery) => {
 document.querySelectorAll('[data-share]').forEach((button) => {
   button.hidden = false;
   button.addEventListener('click', async () => {
+    const shareStatus = button.closest('[data-lightbox]')?.querySelector('[data-share-status]');
+    const notifyShare = (message) => {
+      if (shareStatus) shareStatus.textContent = message;
+      else announce(message);
+    };
+    if (shareStatus) shareStatus.textContent = '';
     const url =
       document.querySelector('[data-gallery]')?.dataset.shareUrl ||
       document.querySelector('link[rel="canonical"]').href;
@@ -353,11 +361,11 @@ document.querySelectorAll('[data-share]').forEach((button) => {
       if (navigator.share) await navigator.share({title: button.dataset.title, url});
       else if (navigator.clipboard) {
         await navigator.clipboard.writeText(url);
-        announce('Produktlink kopiert.');
-      } else announce(`Produktlink: ${url}`);
+        notifyShare('Produktlink kopiert.');
+      } else notifyShare(`Produktlink: ${url}`);
     } catch (error) {
       if (error.name !== 'AbortError')
-        announce(`Teilen ist hier nicht möglich. Produktlink: ${url}`);
+        notifyShare(`Teilen ist hier nicht möglich. Produktlink: ${url}`);
     }
   });
 });

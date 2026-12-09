@@ -154,7 +154,7 @@ test('hashchange and popstate restore selection, including encoded full filename
 
 test('sharing and all product-page emails use the selection without filenames or direct-image lines', async (t) => {
   const {document, window, selected, click, shared} = fixture(t, '#40');
-  click('[data-share]');
+  click('.product-secondary [data-share]');
   await Promise.resolve();
   assert.equal(shared[0].url, 'https://holzwerkskunst.de/produkt/brotzeitbrettchen/#40');
   for (const link of document.querySelectorAll('a[href^="mailto:"]')) {
@@ -180,7 +180,7 @@ test('sharing and all product-page emails use the selection without filenames or
   document.querySelector('#contact-dialog').close();
   click('[data-thumbnail][data-image-id="10"]');
   document.querySelector('[data-lightbox]').close();
-  click('[data-share]');
+  click('.product-secondary [data-share]');
   await Promise.resolve();
   assert(shared.at(-1).url.endsWith('/#10'));
   assert(
@@ -201,7 +201,7 @@ test('copy-link fallback keeps the selected image when native sharing is unavail
       },
     },
   });
-  click('[data-share]');
+  click('.product-secondary [data-share]');
   await Promise.resolve();
   assert.equal(copied, 'https://holzwerkskunst.de/produkt/brotzeitbrettchen/#20');
 });
@@ -211,6 +211,58 @@ const addGalleryStyles = (document) => {
   style.textContent = readFileSync(new URL('../src/site.css', import.meta.url), 'utf8');
   document.head.append(style);
 };
+
+test('the lightbox shares its current image, including products with only one photo', async (t) => {
+  for (const count of [1, 5]) {
+    const {document, click, shared} = fixture(t, '', {count});
+    click('[data-thumbnail]');
+    const button = document.querySelector('[data-lightbox] [data-share]');
+    assert(!button.hidden && !button.disabled);
+    button.click();
+    await Promise.resolve();
+    assert.equal(shared[0].title, product.name);
+    assert.equal(shared[0].url, canonical + '#10');
+    assert.equal(document.querySelectorAll('dialog[open]').length, 1);
+    if (count > 1) {
+      click('[data-lightbox] [data-next]');
+      button.click();
+      await Promise.resolve();
+      assert.equal(shared.at(-1).url, canonical + '#20');
+    } else assert(document.querySelector('.lightbox-controls').hidden);
+  }
+});
+
+test('lightbox copy feedback stays in the dialog and resets when the image changes', async (t) => {
+  const {window, document, click} = fixture(t, '#40');
+  window.navigator.share = undefined;
+  const copied = [];
+  Object.defineProperty(window.navigator, 'clipboard', {
+    value: {writeText: async (url) => copied.push(url)},
+  });
+  click('[data-enlarge]');
+  click('[data-lightbox] [data-share]');
+  await new Promise(setImmediate);
+  const feedback = document.querySelector('[data-share-status]');
+  assert.equal(feedback.getAttribute('role'), 'status');
+  assert.equal(feedback.textContent, 'Produktlink kopiert.');
+  assert.equal(copied[0], canonical + '#40');
+  assert.equal(document.querySelector('#site-status').textContent, '');
+  click('[data-lightbox] [data-next]');
+  assert.equal(feedback.textContent, '');
+  window.navigator.clipboard.writeText = async () => {
+    throw new window.DOMException('Denied', 'NotAllowedError');
+  };
+  click('[data-lightbox] [data-share]');
+  await new Promise(setImmediate);
+  assert(feedback.textContent.includes(canonical + '#50'));
+  window.navigator.share = async () => {
+    throw new window.DOMException('Cancelled', 'AbortError');
+  };
+  click('[data-lightbox] [data-share]');
+  await new Promise(setImmediate);
+  assert.equal(feedback.textContent, '');
+  assert(document.querySelector('[data-lightbox]').open);
+});
 
 test('large galleries show every image and open the selected photo in a single lightbox', (t) => {
   const {document, window, selected, click} = fixture(t, '#240', {count: 25});
