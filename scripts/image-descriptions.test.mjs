@@ -95,7 +95,7 @@ test('templates safely escape descriptions in cards, gallery images and data att
   };
   for (const [file, model] of [
     ['preview', product],
-    ['product', {product}],
+    ['product', {product, selectedImage: product.images[0], galleryImages: product.images}],
   ]) {
     const template = fs.readFileSync(path.join(root, `src/${file}.html.mustache`), 'utf8');
     const html = h.compile(template)(model);

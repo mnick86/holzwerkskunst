@@ -57,6 +57,9 @@ const pages = [
   '404.html',
   ...products.map((product) => `produkt/${product.id}/index.html`),
   ...tags.map((tag) => `kategorie/${tag}.html`),
+  ...products.flatMap((product) =>
+    product.images.map((image) => `teilen/${product.id}/${image.id}.html`),
+  ),
 ];
 let links = 0;
 for (const page of pages) {
@@ -75,7 +78,7 @@ for (const page of pages) {
     assert.equal(cardLinks.length, 2, `Image and caption links required: ${page}`);
     assert.equal(cardLinks[0][1], cardLinks[1][1], `Card links must agree: ${page}`);
   }
-  for (const match of html.matchAll(/(?:href|src)="(\/[^"#?]*)(?:[^\"]*)?"/g)) {
+  for (const match of html.matchAll(/(?:href|src|data-share-url)="(\/[^"#?]*)(?:[^\"]*)?"/g)) {
     assert(
       fs.existsSync(path.join(root, decodeURIComponent(match[1]))),
       `Broken link in ${page}: ${match[1]}`,

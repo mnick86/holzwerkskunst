@@ -5,11 +5,20 @@ const require = createRequire(import.meta.url);
 require('ts-node/register');
 const {
   absoluteUrl,
+  imageShareUrl,
   metaDescription,
   serializeJsonLd,
   createSitemap,
   structuredData,
 } = require('../seo.ts');
+
+test('photo share URLs distinguish images and encode filename stems as path segments', () => {
+  assert.equal(
+    imageShareUrl({id: 'holz-herz'}, {id: 'Motiv & Grüße #20'}),
+    '/teilen/holz-herz/Motiv%20%26%20Gr%C3%BC%C3%9Fe%20%2320.html',
+  );
+  assert.notEqual(imageShareUrl({id: 'holz'}, {id: '10'}), imageShareUrl({id: 'holz'}, {id: '20'}));
+});
 
 test('metadata preserves Unicode, collapses whitespace and truncates on word boundaries', () => {
   assert.equal(

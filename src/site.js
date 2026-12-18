@@ -185,6 +185,13 @@ document.querySelectorAll('[data-gallery]').forEach((gallery) => {
   const shareStatus = gallery.querySelector('[data-share-status]');
   if (!thumbnails.length || !main || !enlarge || !lightbox || !lightboxImage) return;
   const canonical = document.querySelector('link[rel="canonical"]');
+  // Sharing crawlers see static photo metadata. Visitors keep the normal product deep link.
+  if (canonical && gallery.dataset.sharedImageId) {
+    const url = new URL(window.location.href);
+    url.pathname = new URL(canonical.href).pathname;
+    if (!url.hash) url.hash = encodeURIComponent(gallery.dataset.sharedImageId);
+    history.replaceState(history.state, '', url);
+  }
   const inquiry = document.querySelector('[data-product-inquiry]');
   const inquiryBase = inquiry ? new URL(inquiry.href) : null;
   const inquiryBody = inquiryBase?.searchParams.get('body') || '';
@@ -194,7 +201,9 @@ document.querySelectorAll('[data-gallery]').forEach((gallery) => {
     const productUrl = new URL(canonical.href);
     const selectedUrl = new URL(productUrl);
     selectedUrl.hash = encodeURIComponent(imageId);
-    gallery.dataset.shareUrl = selectedUrl.href;
+    gallery.dataset.shareUrl = thumbnail.dataset.shareUrl
+      ? new URL(thumbnail.dataset.shareUrl, canonical.href).href
+      : selectedUrl.href;
     if (updateUrl) {
       const url = new URL(window.location.href);
       url.hash = selectedUrl.hash;

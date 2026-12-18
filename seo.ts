@@ -1,10 +1,12 @@
-import type {Product} from './transform';
+import type {Product, ProductImage} from './transform';
 
 // Matches the GitHub Pages CNAME and the existing www -> apex redirect.
 export const SITE_ORIGIN = 'https://holzwerkskunst.de';
 export const SITE_NAME = 'Holzwerkskunst';
 export const absoluteUrl = (path: string) => new URL(path, SITE_ORIGIN).href;
 export const productUrl = (product: Product) => `/produkt/${encodeURIComponent(product.id)}/`;
+export const imageShareUrl = (product: Product, image: ProductImage) =>
+  `/teilen/${encodeURIComponent(product.id)}/${encodeURIComponent(image.id)}.html`;
 export const categoryUrl = (tag: string) => `/kategorie/${encodeURIComponent(tag)}.html`;
 export const normalizeText = (value: string) => value.replace(/\s+/g, ' ').trim();
 

@@ -7,6 +7,8 @@ import Handlebars from 'handlebars';
 const source = readFileSync(new URL('../src/site.js', import.meta.url), 'utf8');
 const h = Handlebars.create();
 const canonical = 'https://holzwerkskunst.de/produkt/brotzeitbrettchen/';
+const shareUrl = (id) =>
+  `https://holzwerkskunst.de/teilen/brotzeitbrettchen/${encodeURIComponent(id)}.html`;
 const mailto =
   'mailto:info@holzwerkskunst.de?subject=' +
   encodeURIComponent('Anfrage: Brotzeitbrettchen') +
@@ -30,14 +32,30 @@ const product = {
     description: `Holzbrett mit Motiv ${id}`,
   })),
 };
-const renderProduct = (item) =>
+const renderProduct = (item, sharedImageId) =>
   `<link rel="canonical" href="${canonical}"><header><a href="${mailto}" data-contact>Kontakt</a></header>` +
   h.compile(readFileSync(new URL('../src/product.html.mustache', import.meta.url), 'utf8'))({
     product: item,
     hasGallery: item.images.length > 1,
+    sharedImageId,
+    selectedImage: item.images.find((image) => image.id === sharedImageId) || item.images[0],
+    selectedImageNumber:
+      Math.max(
+        0,
+        item.images.findIndex((image) => image.id === sharedImageId),
+      ) + 1,
+    galleryImages: item.images.map((image, index) => ({
+      ...image,
+      selected: sharedImageId ? image.id === sharedImageId : index === 0,
+      shareUrl: shareUrl(image.id),
+    })),
   }) +
   `<dialog id="contact-dialog"><p data-contact-context></p><a id="contact-email" href="${mailto}">E-Mail</a></dialog><p id="site-status"></p>`;
-function fixture(t, fragment = '', {count = 5, initialize = true, dialogs = true} = {}) {
+function fixture(
+  t,
+  fragment = '',
+  {count = 5, initialize = true, dialogs = true, sharedImageId} = {},
+) {
   const item = {
     ...product,
     images: Array.from({length: count}, (_, i) => {
@@ -51,8 +69,11 @@ function fixture(t, fragment = '', {count = 5, initialize = true, dialogs = true
       };
     }),
   };
-  const dom = new JSDOM(renderProduct(item), {
-    url: `https://preview.example/produkt/brotzeitbrettchen/${fragment}`,
+  const route = sharedImageId
+    ? `/teilen/brotzeitbrettchen/${encodeURIComponent(sharedImageId)}.html`
+    : '/produkt/brotzeitbrettchen/';
+  const dom = new JSDOM(renderProduct(item, sharedImageId), {
+    url: `https://preview.example${route}${fragment}`,
     runScripts: 'outside-only',
   });
   t.after(() => dom.window.close());
@@ -88,10 +109,7 @@ test('image deep links restore the matching image, responsive sources, descripti
   assert(main.srcset.includes('/20__400_300.webp 400w'));
   assert.equal(main.alt, selected().dataset.description);
   assert.equal(window.location.hash, '#20');
-  assert.equal(
-    document.querySelector('[data-gallery]').dataset.shareUrl,
-    'https://holzwerkskunst.de/produkt/brotzeitbrettchen/#20',
-  );
+  assert.equal(document.querySelector('[data-gallery]').dataset.shareUrl, shareUrl('20'));
   assert.equal(
     document.querySelector('[rel="canonical"]').href,
     'https://holzwerkskunst.de/produkt/brotzeitbrettchen/',
@@ -133,7 +151,7 @@ for (const fragment of ['', '#unknown', '#%E0%A4%A', '#%3Cscript%3E']) {
     const {document, selected, window} = fixture(t, fragment);
     assert.equal(selected().dataset.imageId, '10');
     assert.equal(window.location.hash, fragment);
-    assert(document.querySelector('[data-gallery]').dataset.shareUrl.endsWith('/#10'));
+    assert.equal(document.querySelector('[data-gallery]').dataset.shareUrl, shareUrl('10'));
   });
 }
 
@@ -141,6 +159,7 @@ test('hashchange and popstate restore selection, including encoded full filename
   const {document, window, selected, click} = fixture(t);
   const image = document.querySelector('[data-image-id="20"]');
   image.dataset.imageId = 'Motiv & Herz';
+  image.dataset.shareUrl = shareUrl(image.dataset.imageId);
   window.history.replaceState(null, '', '#Motiv%20%26%20Herz');
   window.dispatchEvent(new window.HashChangeEvent('hashchange'));
   assert.equal(selected(), image);
@@ -149,14 +168,14 @@ test('hashchange and popstate restore selection, including encoded full filename
   window.history.replaceState(null, '', '#Motiv%20%26%20Herz');
   window.dispatchEvent(new window.PopStateEvent('popstate'));
   assert.equal(selected(), image);
-  assert(document.querySelector('[data-gallery]').dataset.shareUrl.endsWith('#Motiv%20%26%20Herz'));
+  assert.equal(document.querySelector('[data-gallery]').dataset.shareUrl, shareUrl('Motiv & Herz'));
 });
 
 test('sharing and all product-page emails use the selection without filenames or direct-image lines', async (t) => {
   const {document, window, selected, click, shared} = fixture(t, '#40');
   click('.product-secondary [data-share]');
   await Promise.resolve();
-  assert.equal(shared[0].url, 'https://holzwerkskunst.de/produkt/brotzeitbrettchen/#40');
+  assert.equal(shared[0].url, shareUrl('40'));
   for (const link of document.querySelectorAll('a[href^="mailto:"]')) {
     const email = new window.URL(link.href);
     assert.equal(email.searchParams.get('subject'), 'Anfrage: Brotzeitbrettchen');
@@ -182,7 +201,7 @@ test('sharing and all product-page emails use the selection without filenames or
   document.querySelector('[data-lightbox]').close();
   click('.product-secondary [data-share]');
   await Promise.resolve();
-  assert(shared.at(-1).url.endsWith('/#10'));
+  assert.equal(shared.at(-1).url, shareUrl('10'));
   assert(
     !new window.URL(document.querySelector('#contact-email').href).searchParams
       .get('body')
@@ -203,7 +222,41 @@ test('copy-link fallback keeps the selected image when native sharing is unavail
   });
   click('.product-secondary [data-share]');
   await Promise.resolve();
-  assert.equal(copied, 'https://holzwerkskunst.de/produkt/brotzeitbrettchen/#20');
+  assert.equal(copied, shareUrl('20'));
+});
+
+test('photo share pages restore the normal product URL without navigation or extra history', (t) => {
+  const {document, window, selected, inquiry} = fixture(t, '', {sharedImageId: '40'});
+  assert.equal(window.location.href, 'https://preview.example/produkt/brotzeitbrettchen/#40');
+  assert.equal(selected().dataset.imageId, '40');
+  assert.equal(window.history.length, 1);
+  assert.equal(window.history.state.preserve, 'existing state');
+  assert.equal(document.querySelector('[data-gallery]').dataset.shareUrl, shareUrl('40'));
+  assert(
+    inquiry()
+      .searchParams.get('body')
+      .includes(canonical + '#40'),
+  );
+  window.history.replaceState(window.history.state, '', '#unknown');
+  window.dispatchEvent(new window.HashChangeEvent('hashchange'));
+  assert.equal(selected().dataset.imageId, '10', 'Invalid fragments still use the first image');
+});
+
+test('photo share pages show the selected image and real links without JavaScript', (t) => {
+  const {document, selected} = fixture(t, '', {sharedImageId: '40', initialize: false});
+  assert.equal(selected().dataset.imageId, '40');
+  assert(document.querySelector('[data-main-image]').src.endsWith('/40__1024_768.webp'));
+  assert(document.querySelector('[data-main-image]').srcset.includes('/40__400_300.webp'));
+  assert.equal(document.querySelector('[data-image-count]').textContent.trim(), '4 / 5');
+  assert(document.querySelector('[data-enlarge]').href.endsWith('/40__1024_768.webp'));
+  assert.equal(document.querySelectorAll('[data-thumbnail]').length, 5);
+});
+
+test('older gallery markup can still share canonical image fragments', (t) => {
+  const {document, window} = fixture(t, '#20', {initialize: false});
+  document.querySelectorAll('[data-thumbnail]').forEach((item) => delete item.dataset.shareUrl);
+  window.eval(source);
+  assert.equal(document.querySelector('[data-gallery]').dataset.shareUrl, canonical + '#20');
 });
 
 const addGalleryStyles = (document) => {
@@ -221,13 +274,13 @@ test('the lightbox shares its current image, including products with only one ph
     button.click();
     await Promise.resolve();
     assert.equal(shared[0].title, product.name);
-    assert.equal(shared[0].url, canonical + '#10');
+    assert.equal(shared[0].url, shareUrl('10'));
     assert.equal(document.querySelectorAll('dialog[open]').length, 1);
     if (count > 1) {
       click('[data-lightbox] [data-next]');
       button.click();
       await Promise.resolve();
-      assert.equal(shared.at(-1).url, canonical + '#20');
+      assert.equal(shared.at(-1).url, shareUrl('20'));
     } else assert(document.querySelector('.lightbox-controls').hidden);
   }
 });
@@ -245,7 +298,7 @@ test('lightbox copy feedback stays in the dialog and resets when the image chang
   const feedback = document.querySelector('[data-share-status]');
   assert.equal(feedback.getAttribute('role'), 'status');
   assert.equal(feedback.textContent, 'Produktlink kopiert.');
-  assert.equal(copied[0], canonical + '#40');
+  assert.equal(copied[0], shareUrl('40'));
   assert.equal(document.querySelector('#site-status').textContent, '');
   click('[data-lightbox] [data-next]');
   assert.equal(feedback.textContent, '');
@@ -254,7 +307,7 @@ test('lightbox copy feedback stays in the dialog and resets when the image chang
   };
   click('[data-lightbox] [data-share]');
   await new Promise(setImmediate);
-  assert(feedback.textContent.includes(canonical + '#50'));
+  assert(feedback.textContent.includes(shareUrl('50')));
   window.navigator.share = async () => {
     throw new window.DOMException('Cancelled', 'AbortError');
   };

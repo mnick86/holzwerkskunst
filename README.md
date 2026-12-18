@@ -149,10 +149,21 @@ vorausgefüllt. Jede Bildauswahl aktualisiert die URL ohne Neuladen, zum Beispie
 `/produkt/brotzeitbrettchen/#10` für `10.jpg`. Der Bildname ohne Dateiendung ist die Kennung;
 Sortierung und WebP-Bildgrößen ändern diese Kennung nicht. Geteilte Links wählen das passende
 Bild beim Öffnen aus. Fehlende oder ungültige Kennungen zeigen das erste Bild.
-„Teilen“ und E-Mail-Anfragen übernehmen den Produktlink mit der ausgewählten Bildkennung.
+„Teilen“ verwendet für jedes Foto eine eigene Adresse, zum Beispiel
+`/teilen/brotzeitbrettchen/10.html`. Diese statisch erzeugten Seiten enthalten das ausgewählte
+Bild samt Beschreibung in den Open-Graph- und Twitter-Metadaten, damit WhatsApp und andere
+Dienste die passende Vorschau laden können. Ein `#10` allein wird beim Abruf der Vorschau
+nicht an den Server geschickt. Beim Öffnen erscheint sofort das ausgewählte Foto;
+JavaScript setzt die Adresszeile ohne Neuladen auf den normalen Produktlink mit Bildkennung.
+Ohne JavaScript bleibt die vollständige Produktseite mit dem gewählten Bild nutzbar.
+Die Teilenseiten sind `noindex, follow`, verweisen kanonisch auf das Produkt und stehen
+nicht in der Sitemap. Veraltete Teilenseiten werden bei `mustache` entfernt.
+WhatsApp entscheidet selbst über die Darstellung und kann Vorschauen zwischenspeichern.
+E-Mail-Anfragen übernehmen weiterhin den Produktlink mit der ausgewählten Bildkennung.
 Separate Dateinamen und direkte Bildlinks werden nicht in die E-Mail eingefügt. Die Browser-Historie erhält beim
-Bildwechsel keine zusätzlichen Einträge. Canonical-URLs und Social-Media-Vorschaubilder bleiben
-produktbezogen; Umbenennen oder Löschen eines Originals macht alte Bildkennungen ungültig.
+Bildwechsel keine zusätzlichen Einträge. Die Canonical-URLs und die Metadaten der normalen
+Produktseiten bleiben produktbezogen; Umbenennen oder Löschen eines Originals macht alte
+Bildkennungen und Teilenseiten ungültig.
 Es gibt keinen automatischen Versand und keinen neuen Backend-Dienst.
 Ohne JavaScript funktionieren Produkt-, Bild-, Kategorie- und E-Mail-Links weiterhin.
 

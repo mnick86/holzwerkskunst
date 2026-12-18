@@ -15,6 +15,8 @@ import sizeOf from 'image-size';
 import {
   SITE_ORIGIN,
   absoluteUrl,
+  productUrl,
+  imageShareUrl,
   categoryUrl,
   categoryTitle,
   categoryDescription,
@@ -202,10 +204,11 @@ function render(
   image = heroSocialImage,
 ) {
   const product = model['product'] as Product | undefined;
+  const selectedImage = (model['selectedImage'] as ProductImage | undefined) || product?.images[0];
   const tag = model['tag'] as string | undefined;
   const socialImage = image.startsWith('/') ? image : `/produkt/${image}`;
   const socialImageAlt = product
-    ? product.images[0]?.description || product.name
+    ? selectedImage?.description || product.name
     : tag
       ? `${categoryLabel(tag)} – ${((model['products'] as Product[]) || [])[0]?.name}`
       : 'Lichtdurchflutete Holzwerkstatt mit Werkbank, Holzgravuren und Lasergerät';
@@ -248,6 +251,13 @@ function render(
     template({
       ...common,
       ...model,
+      selectedImage,
+      selectedImageNumber: selectedImage ? product!.images.indexOf(selectedImage) + 1 : undefined,
+      galleryImages: product?.images.map((image) => ({
+        ...image,
+        selected: image.id === selectedImage?.id,
+        shareUrl: imageShareUrl(product, image),
+      })),
       categoryFilters: categoryFilters.map((category) => ({
         ...category,
         active: category.tag === (model['tag'] || ''),
@@ -270,6 +280,7 @@ function render(
             ),
           ),
       metaAttributes: {
+        canonicalUrl: absoluteUrl((model['canonicalUrl'] as string) || url),
         ogTitle: pageTitle,
         ogDescription: descriptionText,
         ogImage: absoluteUrl(socialImage),
@@ -293,6 +304,15 @@ render(
   {products, heroImage, heroSrcset},
   heroSocialImage,
 );
+// Only remove generated HTML, including pages for deleted products/images on page-only rebuilds.
+const shareDirectory = 'dist/bootstrap/teilen';
+mkdirSync(shareDirectory, {recursive: true});
+for (const folder of readdirSync(shareDirectory, {withFileTypes: true})) {
+  if (!folder.isDirectory()) continue;
+  for (const file of readdirSync(`${shareDirectory}/${folder.name}`)) {
+    if (file.endsWith('.html')) unlinkSync(`${shareDirectory}/${folder.name}/${file}`);
+  }
+}
 for (const product of products) {
   const related = products
     .filter((candidate) => candidate.id !== product.id)
@@ -313,6 +333,26 @@ for (const product of products) {
     {product, related, hasGallery: product.images.length > 1},
     product.images[0].large,
   );
+  mkdirSync(`${shareDirectory}/${product.id}`, {recursive: true});
+  for (const image of product.images) {
+    render(
+      `teilen/${product.id}/${image.id}.html`,
+      'product',
+      product.name,
+      `${product.name}: ${product.description}`,
+      imageShareUrl(product, image),
+      {
+        product,
+        related,
+        hasGallery: product.images.length > 1,
+        selectedImage: image,
+        sharedImageId: image.id,
+        noindex: true,
+        canonicalUrl: productUrl(product),
+      },
+      image.large,
+    );
+  }
 }
 mkdirSync('dist/bootstrap/kategorie', {recursive: true});
 // Remove pages for categories that no longer occur in the product specifications.

@@ -8,6 +8,11 @@ const root = path.resolve('dist/bootstrap');
 const origin = 'https://holzwerkskunst.de';
 const products = JSON.parse(fs.readFileSync(path.join(root, 'produkt/products.json'), 'utf8'));
 const tags = [...new Set(products.flatMap((product) => product.tags))];
+const sharePages = new Map(
+  products.flatMap((product) =>
+    product.images.map((image) => [`teilen/${product.id}/${image.id}.html`, {product, image}]),
+  ),
+);
 const pages = [
   'index.html',
   'ueber-uns.html',
@@ -18,6 +23,7 @@ const pages = [
   'image/index.html',
   ...products.map((product) => `produkt/${product.id}/index.html`),
   ...tags.map((tag) => `kategorie/${tag}.html`),
+  ...sharePages.keys(),
 ];
 const decode = (text) =>
   text.replace(/&(amp|quot|apos|lt|gt|#x[\da-f]+|#\d+);/gi, (match, name) => {
@@ -59,6 +65,7 @@ const titles = new Set();
 let structuredPages = 0;
 let categoryCards = 0;
 for (const page of pages) {
+  const shared = sharePages.get(page);
   const html = fs.readFileSync(path.join(root, page), 'utf8');
   const metas = [...html.matchAll(/<meta\b[^>]*>/g)].map(([tag]) => attributes(tag));
   const meta = (name) => {
@@ -71,12 +78,32 @@ for (const page of pages) {
     .filter((item) => item.rel === 'canonical');
   assert.equal(canonicals.length, 1, `${page}: canonical required`);
   const canonical = canonicals[0].href;
-  assert.equal(canonical, expectedUrl(page), `${page}: canonical domain/path mismatch`);
+  const canonicalPage = shared ? `produkt/${shared.product.id}/index.html` : page;
+  assert.equal(canonical, expectedUrl(canonicalPage), `${page}: canonical domain/path mismatch`);
   localFile(canonical);
   assert(!/[?#]/.test(canonical), `${page}: canonical contains parameters`);
   const robots = meta('robots');
-  if (['404.html', 'image/index.html'].includes(page)) {
+  if (shared || ['404.html', 'image/index.html'].includes(page)) {
     assert(/\bnoindex\b/.test(robots), `${page}: must not be indexed`);
+    if (shared) {
+      const {product, image} = shared;
+      assert(robots.includes('follow'), page);
+      assert.equal(meta('og:url'), expectedUrl(page), `${page}: distinct preview identity`);
+      assert.equal(meta('og:image'), new URL('/produkt/' + image.large, origin).href);
+      assert.equal(meta('og:image:alt'), image.description || product.name);
+      assert.equal(meta('twitter:image'), meta('og:image'));
+      assert.equal(meta('twitter:image:alt'), meta('og:image:alt'));
+      const imageFile = localFile(meta('og:image'));
+      const dimensions = sizeOf(imageFile);
+      assert.equal(Number(meta('og:image:width')), dimensions.width, page);
+      assert.equal(Number(meta('og:image:height')), dimensions.height, page);
+      assert(fs.statSync(imageFile).size < 600 * 1024, `${page}: WhatsApp preview size limit`);
+      assert(Buffer.byteLength(html.slice(0, html.indexOf('</head>'))) < 300 * 1024, page);
+      const mainImage = attributes(html.match(/<img\b[^>]*\bdata-main-image\b[^>]*>/)?.[0] || '');
+      assert.equal(mainImage?.src, '/produkt/' + image.large, `${page}: initial selected photo`);
+      assert.equal(mainImage?.alt, image.description || product.name, page);
+      assert(!html.includes('application/ld+json'), `${page}: duplicate structured data`);
+    }
     continue;
   }
   assert(!/\bnoindex\b/.test(robots), `${page}: accidentally excluded`);

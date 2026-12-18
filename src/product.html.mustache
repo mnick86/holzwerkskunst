@@ -4,26 +4,29 @@
     ><span aria-hidden="true">/</span><span aria-current="page">{{product.name}}</span>
   </nav>
   <div class="product-layout">
-    <section class="gallery" data-gallery aria-label="Bildergalerie: {{product.name}}">
+    <section
+      class="gallery"
+      data-gallery
+      data-shared-image-id="{{sharedImageId}}"
+      aria-label="Bildergalerie: {{product.name}}"
+    >
       <div class="gallery-stage">
-        <a class="gallery-main-link" href="/produkt/{{product.images.0.large}}" data-enlarge
+        <a class="gallery-main-link" href="/produkt/{{selectedImage.large}}" data-enlarge
           ><img
             data-main-image
-            src="/produkt/{{product.images.0.large}}"
-            srcset="
-              /produkt/{{product.images.0.small}}  400w,
-              /produkt/{{product.images.0.large}} 1024w
-            "
+            src="/produkt/{{selectedImage.large}}"
+            srcset="/produkt/{{selectedImage.small}} 400w, /produkt/{{selectedImage.large}} 1024w"
             sizes="(max-width: 700px) calc(100vw - 32px), (max-width: 900px) calc((100vw - 84px) / 2.15 * 1.15), (max-width: 1100px) calc((100vw - 116px) / 2.15 * 1.15), (max-width: 1200px) calc((100vw - 144px) / 2.15 * 1.15), (max-width: 1488px) calc((100vw - 192px) / 2.15 * 1.15), 694px"
             width="1024"
             height="768"
-            alt="{{#if product.images.0.description}}{{product.images.0.description}}{{else}}{{product.name}}{{/if}}"
+            alt="{{#if selectedImage.description}}{{selectedImage.description}}{{else}}{{product.name}}{{/if}}"
             fetchpriority="high" /></a
         ><span class="gallery-hint">{{icon 'search'}} Zum Vergrößern öffnen</span>{{#if hasGallery}}
         <div class="gallery-controls" data-gallery-controls hidden>
           <button class="icon-button" type="button" data-previous aria-label="Vorheriges Bild">
             {{icon 'chevron'}}</button
-          ><span data-image-count aria-live="polite">1 / {{product.images.length}}</span
+          ><span data-image-count aria-live="polite"
+            >{{selectedImageNumber}} / {{product.images.length}}</span
           ><button class="icon-button" type="button" data-next aria-label="Nächstes Bild">
             {{icon 'chevron'}}
           </button>
@@ -31,16 +34,17 @@
         {{/if}}
       </div>
       <div class="gallery-thumbnails">
-        {{#each product.images}}<a
+        {{#each galleryImages}}<a
           href="/produkt/{{large}}"
           data-thumbnail
           data-image-id="{{id}}"
+          data-share-url="{{shareUrl}}"
           data-image-filename="{{filename}}"
           data-large="/produkt/{{large}}"
           data-small="/produkt/{{small}}"
           data-description="{{#if description}}{{description}}{{else}}{{../product.name}}{{/if}}"
           aria-label="Bild {{imageNumber @index}} öffnen: {{#if description}}{{description}}{{else}}{{../product.name}}{{/if}}"
-          aria-current="{{#if @first}}true{{else}}false{{/if}}"
+          aria-current="{{#if selected}}true{{else}}false{{/if}}"
           ><img
             src="/produkt/{{small}}"
             width="400"
@@ -65,7 +69,7 @@
           data-lightbox-image
           width="1024"
           height="768"
-          alt="{{#if product.images.0.description}}{{product.images.0.description}}{{else}}{{product.name}}{{/if}}"
+          alt="{{#if selectedImage.description}}{{selectedImage.description}}{{else}}{{product.name}}{{/if}}"
         />
         <div class="lightbox-controls">
           <button class="icon-button" type="button" data-previous aria-label="Vorheriges Bild">

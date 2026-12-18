@@ -26,7 +26,7 @@ extension, but `mustache.ts` renders them with Handlebars.
 - `mustache.ts`: reads generated product data, registers template partials, builds
   page models and Open Graph metadata, and writes static HTML.
 - `seo.ts`: canonical catalog origin, concise metadata, safe JSON-LD serialization,
-  page/list/breadcrumb structured data and the XML image sitemap.
+  page/list/breadcrumb structured data, photo-specific share URLs and the XML image sitemap.
 - `src/index.html.mustache`: shared page shell, navigation, contact dialog, and footer.
 - `src/site.css`: responsive design, typography, colors, and layout; uses local serif headlines
   and system sans-serif body fonts.
@@ -219,8 +219,14 @@ setup and usage documentation in `README.md`.
   Keep gallery selection in the URL fragment (`/produkt/<id>/#10`) using replaceState, without
   scrolling/reloading or adding history entries. Restore valid selections on load/hashchange/popstate;
   invalid or missing IDs fall back to the first image. Match only IDs in that product's gallery.
-  Share the canonical product URL plus the selected fragment; keep canonical and SEO metadata
-  independent of gallery state. Product-page mailto links must include the product URL with the
+  Share `/teilen/<product-id>/<image-id>.html` with static Open Graph/Twitter metadata for the
+  selected image and its description. `mustache` generates these full product pages as
+  `noindex, follow`, canonicalizing to the product and omitting them from the sitemap/JSON-LD.
+  Keep `og:url` specific to each share page so preview caches can distinguish images.
+  Show the selected photo in the initial HTML; JavaScript replaces the share-page location with
+  the normal product URL plus its selected fragment, without navigation or extra history.
+  Remove obsolete share HTML on page rebuilds. Keep ordinary product-page SEO metadata independent
+  of gallery state. Product-page mailto links must include the product URL with the
   selected image fragment, without separate filename/direct-image lines. Keep spaces percent-encoded
   and never send emails automatically.
 - See `docs/seo-massnahmenplan.md` for baseline findings, priorities, implementation
